@@ -1,0 +1,40 @@
+name: Publish MoirAI sample demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          cache: true
+      - name: Build sample entry point
+        working-directory: Frontend
+        env:
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          flutter pub get
+          flutter build web --release --target lib/main_sample.dart --base-href "/$REPOSITORY/" --pwa-strategy=none
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Frontend/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
